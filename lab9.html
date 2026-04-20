@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cyber-Steppe Racing 2.0</title>
+    <style>
+        :root {
+            --bg-dark: #0a0a0f;
+            --card-bg: #161625;
+            --neon-green: #00ff88;
+            --neon-blue: #00d9ff;
+            --neon-red: #ff4d4d;
+            --gold: #ffcc00;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: #fff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        .game-wrapper {
+            width: 950px;
+            background: var(--card-bg);
+            padding: 40px;
+            border-radius: 30px;
+            box-shadow: 0 0 50px rgba(0, 0, 0, 0.5), inset 0 0 20px rgba(0, 255, 136, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            position: relative;
+        }
+
+        /* Дээд хэсэг */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .turn-indicator {
+            padding: 10px 25px;
+            border-radius: 50px;
+            font-weight: bold;
+            letter-spacing: 2px;
+            border: 2px solid var(--neon-blue);
+            transition: 0.3s;
+        }
+
+        .active-p1 { background: rgba(0, 217, 255, 0.2); box-shadow: 0 0 15px var(--neon-blue); }
+        .active-p2 { background: rgba(0, 255, 136, 0.2); box-shadow: 0 0 15px var(--neon-green); border-color: var(--neon-green); }
+
+        /* Шагайн хэсэг */
+        .dice-area {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-bottom: 40px;
+        }
+
+        .shagai {
+            width: 85px;
+            height: 85px;
+            background: #2a2a3a;
+            border-radius: 18px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            color: #888;
+            transition: 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            border-bottom: 5px solid #111;
+        }
+
+        /* Текстийг эргүүлэхгүй байх */
+        .shagai span {
+            font-size: 11px;
+            display: block;
+            margin-top: 5px;
+        }
+
+        /* Зөвхөн emoji-г баруун тийш харуулах */
+        .horse-icon {
+            font-size: 32px;
+            display: inline-block;
+            transform: scaleX(-1); 
+        }
+
+        .shagai.rolling { transform: rotateX(360deg) rotateY(360deg) scale(0.8); }
+
+        .shagai.is-horse {
+            background: var(--neon-green);
+            color: #000;
+            border-color: #008844;
+            transform: translateY(-10px);
+            box-shadow: 0 10px 20px rgba(0, 255, 136, 0.3);
+        }
+
+        /* Зам болон морьд */
+        .track-container {
+            background: rgba(0,0,0,0.4);
+            border-radius: 20px;
+            padding: 20px;
+            border: 1px solid #333;
+        }
+
+        .lane {
+            height: 80px;
+            display: flex;
+            align-items: center;
+            position: relative;
+            margin: 10px 0;
+            border-bottom: 1px dashed #333;
+        }
+
+        .p-label { width: 80px; font-weight: bold; font-size: 12px; color: #666; }
+
+        .path { flex-grow: 1; height: 100%; position: relative; margin: 0 20px; }
+
+        /* Зам дээрх морийг баруун тийш харуулж, давхих эффект өгөх */
+        .horse-unit {
+            position: absolute;
+            left: 0;
+            bottom: 5px;
+            font-size: 45px;
+            transition: left 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            filter: drop-shadow(0 0 10px rgba(255,255,255,0.3));
+            display: inline-block;
+            transform: scaleX(-1); 
+        }
+
+        .horse-unit.moving { animation: gallop 0.3s infinite linear; }
+
+        @keyframes gallop {
+            0% { transform: scaleX(-1) translateY(0) rotate(0deg); }
+            25% { transform: scaleX(-1) translateY(-8px) rotate(-5deg); }
+            75% { transform: scaleX(-1) translateY(-8px) rotate(5deg); }
+            100% { transform: scaleX(-1) translateY(0) rotate(0deg); }
+        }
+
+        /* Товчлуур */
+        .controls { text-align: center; margin-top: 30px; }
+
+        .btn-roll {
+            background: linear-gradient(45deg, #ff6600, #ff9900);
+            border: none;
+            padding: 15px 50px;
+            color: white;
+            font-size: 22px;
+            font-weight: 900;
+            border-radius: 15px;
+            cursor: pointer;
+            box-shadow: 0 10px 25px rgba(255, 102, 0, 0.4);
+            transition: 0.2s;
+        }
+
+        .btn-roll:hover:not(:disabled) { transform: scale(1.05); filter: brightness(1.1); }
+        .btn-roll:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .status-box {
+            height: 40px;
+            margin-top: 20px;
+            font-size: 20px;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .finish-line {
+            position: absolute;
+            right: 0;
+            width: 10px;
+            height: 100%;
+            background: repeating-linear-gradient(45deg, #000, #000 5px, #fff 5px, #fff 10px);
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-wrapper">
+    <div class="header">
+        <h2 style="margin:0; letter-spacing: 3px; color: var(--neon-blue);">CYBER STEPPE</h2>
+        <div id="turn-display" class="turn-indicator active-p1">PLAYER 1 ЭЭЛЖ</div>
+    </div>
+
+    <div class="dice-area" id="diceContainer">
+        <div class="shagai"><div class="horse-icon">🐎</div><span>БЭЛЭН</span></div>
+        <div class="shagai"><div class="horse-icon">🐎</div><span>БЭЛЭН</span></div>
+        <div class="shagai"><div class="horse-icon">🐎</div><span>БЭЛЭН</span></div>
+        <div class="shagai"><div class="horse-icon">🐎</div><span>БЭЛЭН</span></div>
+    </div>
+
+    <div class="track-container">
+        <div class="lane">
+            <div class="p-label">PLAYER 1</div>
+            <div class="path"><div id="h0" class="horse-unit">🐎</div></div>
+            <div class="finish-line"></div>
+        </div>
+        <div class="lane" style="border:none">
+            <div class="p-label">PLAYER 2</div>
+            <div class="path"><div id="h1" class="horse-unit">🏇</div></div>
+            <div class="finish-line"></div>
+        </div>
+    </div>
+
+    <div id="status" class="status-box">Уралдаан эхлэхэд бэлэн!</div>
+
+    <div class="controls">
+        <button id="rollBtn" class="btn-roll" onclick="playTurn()">ШАГАЙ ОРХИХ</button>
+        <button id="resetBtn" style="display:none; background: #444;" class="btn-roll" onclick="resetGame()">ДАХИН ЭХЛЭХ</button>
+    </div>
+</div>
+
+<script>
+    const shagaiData = [
+        { name: "ХОНЬ", icon: "🐑" },
+        { name: "ЯМАА", icon: "🐐" },
+        { name: "ТЭМЭЭ", icon: "🐫" },
+        { name: "МОРЬ", icon: "🐎" }
+    ];
+
+    let positions = [0, 0];
+    let currentPlayer = 0;
+    const maxSteps = 12;
+
+    function playTurn() {
+        const btn = document.getElementById('rollBtn');
+        const status = document.getElementById('status');
+        const dices = document.querySelectorAll('.shagai');
+        
+        btn.disabled = true;
+        let horseCount = 0;
+
+        dices.forEach(d => {
+            d.classList.add('rolling');
+            d.classList.remove('is-horse');
+        });
+
+        setTimeout(() => {
+            dices.forEach(dice => {
+                dice.classList.remove('rolling');
+                const roll = Math.floor(Math.random() * 4);
+                const res = shagaiData[roll];
+                
+                // Emoji-г тусад нь span-д хийж эргүүлсэн
+                dice.innerHTML = `<div class="horse-icon">${res.icon}</div><span>${res.name}</span>`;
+                
+                if (res.name === "МОРЬ") {
+                    horseCount++;
+                    dice.classList.add('is-horse');
+                }
+            });
+
+            if (horseCount > 0) {
+                positions[currentPlayer] += horseCount;
+                moveHorse(currentPlayer, positions[currentPlayer]);
+                status.innerText = `ТОГЛОГЧ ${currentPlayer + 1}: ${horseCount} МОРЬ БУУЛАА!`;
+                status.style.color = "var(--neon-green)";
+            } else {
+                status.innerText = "МОРЬ БУУСАНГҮЙ!";
+                status.style.color = "var(--neon-red)";
+            }
+
+            if (positions[currentPlayer] >= maxSteps) {
+                endGame();
+            } else {
+                setTimeout(switchTurn, 1000);
+            }
+        }, 600);
+    }
+
+    function moveHorse(pIdx, pos) {
+        const horse = document.getElementById(`h${pIdx}`);
+        const pathWidth = horse.parentElement.offsetWidth - 60;
+        const stepSize = pathWidth / maxSteps;
+        let targetLeft = Math.min(pos * stepSize, pathWidth);
+        
+        horse.classList.add('moving');
+        horse.style.left = targetLeft + "px";
+
+        setTimeout(() => {
+            horse.classList.remove('moving');
+        }, 800);
+    }
+
+    function switchTurn() {
+        currentPlayer = currentPlayer === 0 ? 1 : 0;
+        const turnDisplay = document.getElementById('turn-display');
+        document.getElementById('rollBtn').disabled = false;
+        turnDisplay.innerText = `PLAYER ${currentPlayer + 1} ЭЭЛЖ`;
+        turnDisplay.className = `turn-indicator active-p${currentPlayer + 1}`;
+    }
+
+    function endGame() {
+        document.getElementById('status').innerText = `ЯЛАГЧ: ТОГЛОГЧ ${currentPlayer + 1}! 🎉`;
+        document.getElementById('rollBtn').style.display = 'none';
+        document.getElementById('resetBtn').style.display = 'inline-block';
+    }
+
+    function resetGame() {
+        positions = [0, 0];
+        currentPlayer = 0;
+        moveHorse(0, 0);
+        moveHorse(1, 0);
+        document.getElementById('status').innerText = "Уралдаан эхлэхэд бэлэн!";
+        document.getElementById('status').style.color = "#fff";
+        document.getElementById('rollBtn').style.display = 'inline-block';
+        document.getElementById('rollBtn').disabled = false;
+        document.getElementById('resetBtn').style.display = 'none';
+        switchTurn();
+    }
+</script>
+
+</body>
+</html>
